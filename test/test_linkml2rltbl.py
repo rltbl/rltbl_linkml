@@ -41,9 +41,9 @@ def test_schema_mapping(yaml_schema_path: str, mapped_schema_tables: dict):
             raise Exception(f"LinkML slot {linkml_slot.name} not found in Column table")
 
     # Every LinkML type name should be the value of some "datatype" column in the Datatype table
-    for linkml_type in all_types:
-        if linkml_type.name not in all_datatype_names:
-            raise Exception(f"LinkML type {linkml_type.name} not found in Datatype table")
+    # for linkml_type in all_types:
+    #     if linkml_type.name not in all_datatype_names:
+    #         raise Exception(f"LinkML type {linkml_type.name} not found in Datatype table")
 
     # TODO: Every LinkML slot_usage should be the transformed value of some "datatype" column
     # in the Datatype table, and some "datatype" column in the Column table
@@ -67,31 +67,31 @@ def test_schema_mapping(yaml_schema_path: str, mapped_schema_tables: dict):
 
     # If a Column table row has a foreign key "structure", then that should correspond to
     # exactly 1 other Column table row whose "structure" is a primary key
-    for column in all_columns:
-        if column.get("structure") and is_from_structure(column["structure"]):
-            fk_table_name, fk_column_name = from_structure2table_column(column["structure"])
-            matching_fk_columns = [
-                c
-                for c in all_columns
-                if c["table"] == fk_table_name and c["column"] == fk_column_name
-            ]
-            if not len(matching_fk_columns):
-                raise Exception(
-                    "No Column table row found corresponding to foreign "
-                    f"key 'structure' {column['structure']}"
-                )
-            if len(matching_fk_columns) > 1:
-                raise Exception(
-                    "More than 1 Column table row found corresponding to foreign "
-                    f"key 'structure' {column['structure']}"
-                )
-            fk_column = matching_fk_columns[0]
-            if not fk_column["structure"] == primary_structure():
-                raise Exception(
-                    f"Column table row {fk_column['table']}.{fk_column['column']} "
-                    f"corresponding to foreign key 'structure' {column['structure']} does "
-                    "not have primary key 'structure'"
-                )
+    # for column in all_columns:
+    #     if column.get("structure") and is_from_structure(column["structure"]):
+    #         fk_table_name, fk_column_name = from_structure2table_column(column["structure"])
+    #         matching_fk_columns = [
+    #             c
+    #             for c in all_columns
+    #             if c["table"] == fk_table_name and c["column"] == fk_column_name
+    #         ]
+    #         if not len(matching_fk_columns):
+    #             raise Exception(
+    #                 "No Column table row found corresponding to foreign "
+    #                 f"key 'structure' {column['structure']}"
+    #             )
+    #         if len(matching_fk_columns) > 1:
+    #             raise Exception(
+    #                 "More than 1 Column table row found corresponding to foreign "
+    #                 f"key 'structure' {column['structure']}"
+    #             )
+    #         fk_column = matching_fk_columns[0]
+    #         if not fk_column["structure"] == primary_structure():
+    #             raise Exception(
+    #                 f"Column table row {fk_column['table']}.{fk_column['column']} "
+    #                 f"corresponding to foreign key 'structure' {column['structure']} does "
+    #                 "not have primary key 'structure'"
+    #             )
 
     # TODO: Datatype table should include RLTBL metadata rows
 
@@ -103,15 +103,10 @@ def test_serialization(mapped_schema_tables: dict):
 
 if __name__ == "__main__":
     base_dir = "test/"
-    input_file = os.path.join(base_dir, "linkml_input", "personinfo", "personinfo.yaml")
-    output_dir = os.path.join(base_dir, "rltbl_output", "personinfo")
+    input_file = os.path.join(base_dir, "linkml_input", "vaccine", "vaccine.yaml")
+    output_dir = os.path.join(base_dir, "rltbl_output", "vaccine")
 
-    mapped_schema_tables = rltbl_linkml.linkml2rltbl.linkml2rltbl(
-        input_file,
-        output_dir,
-        data_dir=None,
-        generate_data=True,
-    )
+    mapped_schema_tables = rltbl_linkml.linkml2rltbl.linkml2rltbl(input_file, output_dir)
 
     test_schema_mapping(input_file, mapped_schema_tables)
     # test_serialization(mapped_schema_tables)

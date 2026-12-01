@@ -1,0 +1,17 @@
+tableset	group	table
+schema		table
+schema		column
+schema		datatype
+schema		rule
+schema		tableset
+schema		message
+terminology		terminology
+terminology		vaccine_type
+terminology		specimen_type
+terminology		assay_type
+terminology		target_type
+data		investigation
+data		arm
+data		participant
+data		specimen
+data		data

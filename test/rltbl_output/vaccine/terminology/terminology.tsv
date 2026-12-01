@@ -1,0 +1,6 @@
+label	curie	iri	description
+FooVax 2008	vaccine:FooVax_2008	https://example.org/linkml/examples/vaccine/FooVax_2008	The FooVax brand vaccine for the 2008 season.
+blood	UBERON:0000178	http://purl.obolibrary.org/obo/UBERON_0000178	A fluid that is composed of blood plasma and erythrocytes.
+ELISPOT	OBI:0600031	http://purl.obolibrary.org/obo/OBI_0600031	A cytometry assay in which cells are cultured on a surface coated with a capture antibody binding a secretory material of interest which subsequently gets stained resulting in a spot for each cell producing the secretory material of interest.
+FAKE1	vaccine:FAKE1	https://example.org/linkml/examples/vaccine/FAKE1	The FAKE1 cytokine.
+FAKE2	vaccine:FAKE2	https://example.org/linkml/examples/vaccine/FAKE2	The FAKE2 cytokine.

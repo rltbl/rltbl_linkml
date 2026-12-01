@@ -1,0 +1,16 @@
+table	path
+table	schema/table.tsv
+column	schema/column.tsv
+datatype	schema/datatype.tsv
+rule	schema/rule.tsv
+tableset	schema/tableset.tsv
+terminology	terminology/terminology.tsv
+vaccine_type	terminology/vaccine_type.tsv
+specimen_type	terminology/specimen_type.tsv
+assay_type	terminology/assay_type.tsv
+target_type	terminology/target_type.tsv
+investigation	data/investigation.tsv
+arm	data/arm.tsv
+participant	data/participant.tsv
+specimen	data/specimen.tsv
+data	data/data.tsv

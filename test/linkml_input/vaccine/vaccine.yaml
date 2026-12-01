@@ -1,0 +1,132 @@
+id: https://example.org/linkml/examples/vaccine
+name: vaccine
+description: |-
+  Synthetic data about vaccine studies.
+license: https://creativecommons.org/publicdomain/zero/1.0/
+default_curi_maps:
+  - semweb_context
+imports:
+  - linkml:types
+prefixes:
+  vaccine: https://example.org/linkml/examples/vaccine/
+  linkml: https://w3id.org/linkml/
+  schema: http://schema.org/
+  rdfs: http://www.w3.org/2000/01/rdf-schema#
+  skos: http://www.w3.org/2004/02/skos/core#
+  OBI: http://purl.obolibrary.org/obo/OBI_
+  UBERON: http://purl.obolibrary.org/obo/UBERON_
+default_prefix: vaccine
+default_range: string
+
+emit_prefixes:
+  - rdf
+  - rdfs
+  - xsd
+  - skos
+  - vaccine
+  - OBI
+  - UBERON
+
+classes:
+  investigation:
+    slots:
+      - investigation_id
+      - label
+      - description
+  arm:
+    slots:
+      - arm_id
+      - investigation_id
+      - vaccine_type
+      - label
+      - description
+  participant:
+    slots:
+      - participant_id
+      - arm_id
+      - age_at_enrollment
+  specimen:
+    slots:
+      - specimen_id
+      - participant_id
+      - specimen_type
+      - study_day
+  data:
+    slots:
+      - data_id
+      - participant_id
+      - specimen_id
+      - assay_type
+      - target_type
+      - value
+      - unit
+
+slots:
+  investigation_id:
+    description: the investigation for this arm
+    range: investigation
+  label:
+    description: the label for this arm
+  description:
+    description: a description of this arm
+  arm_id:
+    description: the arm for this participant
+    range: arm
+  vaccine_type:
+    description: the vaccine used in this arm, if any
+    range: vaccine_type
+  participant_id:
+    description: the participant for this data
+    range: participant
+  age_at_enrollment:
+    description: the age of this participant at study enrollment
+    range: integer
+  specimen_id:
+    description: the specimen for this data
+    range: specimen
+  specimen_type:
+    description: the type of this specimen
+    range: specimen_type
+  study_day:
+    description: the study day when this specimen was collected
+    range: integer
+  data_id:
+    identifier: true
+    description: the ID for this data
+    range: integer
+  assay_type:
+    description: the assay type for this data
+    range: assay_type
+  target_type:
+    description: the target type for this data
+    range: target_type
+  value:
+    description: the measured value for this data
+    range: integer
+  unit:
+    description: the measurement unit for this data
+
+enums:
+  vaccine_type:
+    permissible_values:
+      FooVax 2008:
+        meaning: vaccine:FooVax_2008
+        description: The FooVax brand vaccine for the 2008 season.
+  specimen_type:
+    permissible_values:
+      blood:
+        meaning: UBERON:0000178
+        description: A fluid that is composed of blood plasma and erythrocytes.
+  assay_type:
+    permissible_values:
+      ELISPOT:
+        meaning: OBI:0600031
+        description: A cytometry assay in which cells are cultured on a surface coated with a capture antibody binding a secretory material of interest which subsequently gets stained resulting in a spot for each cell producing the secretory material of interest.
+  target_type:
+    permissible_values:
+      FAKE1:
+        meaning: vaccine:FAKE1
+        description: The FAKE1 cytokine.
+      FAKE2:
+        meaning: vaccine:FAKE2
+        description: The FAKE2 cytokine.
