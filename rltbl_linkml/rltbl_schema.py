@@ -3,6 +3,9 @@
 import os
 import csv
 from typing import List, Callable
+from importlib import resources as importlib_resources
+from . import resources
+
 
 RLTBL_SCHEMA = {
     "tables": {
@@ -99,7 +102,7 @@ def tableset_row(tableset: str, group: str, table: str):
 def prepend_rltbl_tables(schema_tables: dict, output_dir: str, logger):
     for key in RLTBL_SCHEMA["tables"].keys():
         schema_tables[key]["rows"] = (
-            init_rltbl_table(f"rltbl_linkml/resources/{key}.tsv")
+            init_rltbl_table(f"{key}.tsv")
             + schema_tables[key]["rows"]
         )
 
@@ -119,8 +122,9 @@ def prepend_rltbl_tables(schema_tables: dict, output_dir: str, logger):
 def init_rltbl_table(
     rltbl_tsv_path: str):
     # TODO: Use RLTBL lib to get metadata tables instead of a sample schema
-    with open(rltbl_tsv_path, "r") as table_file:
-        reader = csv.DictReader(table_file, delimiter="\t")
+    file = importlib_resources.files(resources) / rltbl_tsv_path
+    with file.open('r') as tsv_file:
+        reader = csv.DictReader(tsv_file, delimiter="\t")
         return list(reader)
 
 
