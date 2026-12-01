@@ -27,7 +27,6 @@ from .rltbl_schema import (
     prepend_rltbl_tables,
 )
 from .utils import write_dicts2tsv
-from .data_generator import generate_schema_data
 
 # RLTBL default constants
 DEFAULT_DATATYPE = RLTBL_SCHEMA["defaults"]["datatype"]
@@ -78,18 +77,6 @@ def main():
         action="store_true",
         help="Overwrite output subdirectory",
     )
-    # parser.add_argument(
-    #     "-d",
-    #     "--data-dir",
-    #     dest="DATA_DIR",
-    #     help="Directory of LinkML YAML data files. These are NOT schemas! (not yet implemented)",
-    # )
-    # parser.add_argument(
-    #     "-g",
-    #     "--generate-data",
-    #     dest="GENERATE_DATA",
-    #     help="Boolean option to generate data files from the schema.",
-    # )
     args = parser.parse_args()
 
     # (Re)create output directory, as required.
@@ -113,15 +100,11 @@ def main():
 def linkml2rltbl(
     yaml_schema_path: str,
     output_dir: str,
-    data_dir: str = None,
-    generate_data: bool = False,
 ):
     LOGGER.debug(
         "In linkml2rltbl with: "
         f"yaml_schema_path: {yaml_schema_path}, "
         f"output_dir: {output_dir}, "
-        f"data_dir: {data_dir}, "
-        f"generate_data: {generate_data}"
     )
 
     # Map LinkML schema to RLTBL tables
@@ -138,24 +121,12 @@ def linkml2rltbl(
     serialize_data_tables(output_dir, schema_tables, mapped_rltbl_schema["data_tables"])
     LOGGER.info("Done serializing 'data' tables.")
 
-    # Create the data table files with some generated data (exclude RLTBL metadata rows by not
-    # adding them yet, and Enum tables)
-    if generate_data:
-        generate_schema_data(
-            schema_tables["table"]["rows"], schema_tables["column"]["rows"], LOGGER
-        )
-
     # Prepend RLTBL metadata rows to mapped schema tables
     schema_tables = prepend_rltbl_tables(schema_tables, output_dir, LOGGER)
 
     # Write schema/meta "config" table TSVs (with RLTBL metadata rows prepended),
     # ex. table, column, datatype
     serialize_schema_tables(output_dir, schema_tables)
-
-    # Map LinkML yaml data and serialize to RLTBL data TSVs
-    if data_dir is not None:
-        # TODO: The map_data() function is not yet implemented and always returns an error.
-        map_data(yaml_schema_path, data_dir)
 
     return schema_tables
 
