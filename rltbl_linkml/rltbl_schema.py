@@ -41,7 +41,7 @@ RLTBL_SCHEMA = {
             ]
         },
     },
-    "defaults": {"datatype": "any", "primary_key": "id"},
+    "defaults": {"datatype": "text", "primary_key": "id"},
 }
 
 

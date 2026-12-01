@@ -40,24 +40,24 @@ assay_type	description			string		a description
 target_type	label			phrase	primary	a label
 target_type	curie			nonspace		a curie
 target_type	description			string		a description
-investigation	investigation_id			any	from(investigation.id)	the investigation for this arm
+investigation	investigation_id			integer	primary	the investigation for this arm
 investigation	label			string		the label for this arm
 investigation	description			string		a description of this arm
-arm	arm_id			any	from(arm.id)	the arm for this participant
-arm	investigation_id			any	from(investigation.id)	the investigation for this arm
+arm	arm_id			integer	primary	the arm for this participant
+arm	investigation_id			integer	from(investigation.investigation_id)	the investigation for this arm
 arm	vaccine_type			phrase	from(vaccine_type.label)	the vaccine used in this arm, if any
 arm	label			string		the label for this arm
 arm	description			string		a description of this arm
-participant	participant_id			any	from(participant.id)	the participant for this data
-participant	arm_id			any	from(arm.id)	the arm for this participant
+participant	participant_id			integer	primary	the participant for this data
+participant	arm_id			integer	from(arm.arm_id)	the arm for this participant
 participant	age_at_enrollment			integer		the age of this participant at study enrollment
-specimen	specimen_id			any	from(specimen.id)	the specimen for this data
-specimen	participant_id			any	from(participant.id)	the participant for this data
+specimen	specimen_id			integer	primary	the specimen for this data
+specimen	participant_id			integer	from(participant.participant_id)	the participant for this data
 specimen	specimen_type			phrase	from(specimen_type.label)	the type of this specimen
 specimen	study_day			integer		the study day when this specimen was collected
-data	data_id			any	primary	the ID for this data
-data	participant_id			any	from(participant.id)	the participant for this data
-data	specimen_id			any	from(specimen.id)	the specimen for this data
+data	data_id			integer	primary	the ID for this data
+data	participant_id			integer	from(participant.participant_id)	the participant for this data
+data	specimen_id			integer	from(specimen.specimen_id)	the specimen for this data
 data	assay_type			phrase	from(assay_type.label)	the assay type for this data
 data	target_type			phrase	from(target_type.label)	the target type for this data
 data	value			integer		the measured value for this data

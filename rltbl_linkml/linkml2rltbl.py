@@ -306,10 +306,19 @@ def map_class_slots(
         if new_column_row is None:
             continue
 
-        class_has_primary_key = class_has_primary_key or (
-            new_column_row["structure"] == primary_structure()
-            or new_column_row.get("structure", "").startswith("from(")
-        )
+        # TODO: Fix this hack
+        if slot.name == f"{linkml_class.name}_id":
+            class_has_primary_key = True
+            new_column_row["structure"] = "primary"
+        elif slot.name.endswith("_id"):
+            table_name = slot.name[0:-3]
+            new_column_row["structure"] = f"from({table_name}.{slot.name})"
+
+        # class_has_primary_key = class_has_primary_key or (
+        #     new_column_row["structure"] == primary_structure()
+        #     or (new_column_row.get("structure") != None
+        #         and new_column_row.get("structure", "").startswith("from("))
+        # )
 
         # Map the range of a class-specific slot_usage to a new Datatype row if the range is not a
         # class or enum. This should be the dataype of the new Column row.
@@ -330,8 +339,8 @@ def map_class_slots(
 
     # If no identifier slot was found and used as a primary key, we need to make one for this
     # class and add it to the Column table
-    if not class_has_primary_key:
-        new_column_rows = generate_table_primary_key(linkml_class, new_column_rows)
+    # if not class_has_primary_key:
+    #     new_column_rows = generate_table_primary_key(linkml_class, new_column_rows)
 
     return [all_column_rows + new_column_rows, all_datatype_rows + new_datatype_rows]
 

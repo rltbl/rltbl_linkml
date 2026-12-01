@@ -1,4 +1,4 @@
-id: https://example.org/linkml/examples/vaccine
+id: https://example.org/vaccine
 name: vaccine
 description: |-
   Synthetic data about vaccine studies.
@@ -8,7 +8,7 @@ default_curi_maps:
 imports:
   - linkml:types
 prefixes:
-  vaccine: https://example.org/linkml/examples/vaccine/
+  vaccine: https://example.org/vaccine/
   linkml: https://w3id.org/linkml/
   schema: http://schema.org/
   rdfs: http://www.w3.org/2000/01/rdf-schema#
@@ -64,26 +64,26 @@ classes:
 slots:
   investigation_id:
     description: the investigation for this arm
-    range: investigation
+    range: integer
   label:
     description: the label for this arm
   description:
     description: a description of this arm
   arm_id:
     description: the arm for this participant
-    range: arm
+    range: integer
   vaccine_type:
     description: the vaccine used in this arm, if any
     range: vaccine_type
   participant_id:
     description: the participant for this data
-    range: participant
+    range: integer
   age_at_enrollment:
     description: the age of this participant at study enrollment
     range: integer
   specimen_id:
     description: the specimen for this data
-    range: specimen
+    range: integer
   specimen_type:
     description: the type of this specimen
     range: specimen_type
@@ -91,7 +91,6 @@ slots:
     description: the study day when this specimen was collected
     range: integer
   data_id:
-    identifier: true
     description: the ID for this data
     range: integer
   assay_type:
