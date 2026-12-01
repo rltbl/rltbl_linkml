@@ -1,0 +1,14 @@
+datatype	parent	condition	sql_type	format	description
+any			TEXT		any string
+empty	any	equals('')			the empty string
+text	any	match(.+)			any string except the empty string
+trimmed	text	match(\S(.*\S)?)			text that does not begin or end with whitespace
+line	trimmed	match(\S([^\n]*\S)?)			a trimmed line of text
+paragraph	line	match(\S([^\n]*\S)?)			one or more sentences
+sentence	paragraph	match(\S([^\n]*\S)?)			a sentence
+phrase	line	match(\S([^\n]*\S)?)			one or more words
+nonspace	line	match(\S+)			text without whitespace
+word	nonspace	match(\w+)			a single word: letters, numbers, underscore
+number	nonspace	match(-?\d+(\.\d+)?)	REAL		a number
+integer	number	match(-?\d+)	INTEGER		an integer
+decimal	number	match(-?\d+\.\d+)	REAL		a decimal number

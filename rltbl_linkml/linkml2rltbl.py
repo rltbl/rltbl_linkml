@@ -2,7 +2,9 @@
 
 import os
 import logging
+import shutil
 
+from pathlib import Path
 from pprint import pformat
 from typing import List, Optional
 from argparse import ArgumentParser
@@ -18,6 +20,7 @@ from .rltbl_schema import (
     table_row,
     column_row,
     datatype_row,
+    tableset_row,
     primary_structure,
     from_structure,
     format_table_name,
@@ -32,8 +35,8 @@ DEFAULT_PRIMARY_KEY = RLTBL_SCHEMA["defaults"]["primary_key"]
 
 # LinkML default constants
 ENUM_PRIMARY_KEY = "label"
-ENUM_PRIMARY_KEY_DATATYPE = DEFAULT_DATATYPE
-ENUM_MEANING_DATATYPE = "CURIE"
+ENUM_PRIMARY_KEY_DATATYPE = "phrase"
+ENUM_MEANING_DATATYPE = "nonspace"
 
 # TODO change this to local var used in datatype mapping
 SCHEMA_DEFAULT_RANGE = DEFAULT_DATATYPE
@@ -69,25 +72,42 @@ def main():
         help="Output directory for RLTBL tables",
     )
     parser.add_argument(
-        "-d",
-        "--data-dir",
-        dest="DATA_DIR",
-        help="Directory of LinkML YAML data files. These are NOT schemas! (not yet implemented)",
+        "-f",
+        "--force",
+        dest="FORCE",
+        action="store_true",
+        help="Overwrite output subdirectory",
     )
-    parser.add_argument(
-        "-g",
-        "--generate-data",
-        dest="GENERATE_DATA",
-        help="Boolean option to generate data files from the schema.",
-    )
+    # parser.add_argument(
+    #     "-d",
+    #     "--data-dir",
+    #     dest="DATA_DIR",
+    #     help="Directory of LinkML YAML data files. These are NOT schemas! (not yet implemented)",
+    # )
+    # parser.add_argument(
+    #     "-g",
+    #     "--generate-data",
+    #     dest="GENERATE_DATA",
+    #     help="Boolean option to generate data files from the schema.",
+    # )
     args = parser.parse_args()
 
-    # Check if output dir exists:
+    # (Re)create output directory, as required.
+    if os.path.isdir(args.OUTPUT_DIR):
+        if args.FORCE:
+            if Path.cwd() in Path(args.OUTPUT_DIR).absolute().parents:
+                shutil.rmtree(args.OUTPUT_DIR)
+            else:
+                raise Exception(f"Error: Refusing to delete existing '{args.OUTPUT_DIR}' outside the current directory")
+        else:
+            raise Exception(f"Error: Directory '{args.OUTPUT_DIR}' already exists, use --force to overwrite")
     if not os.path.isdir(args.OUTPUT_DIR):
-        raise ValueError(f"Output directory '{args.OUTPUT_DIR}' does not exist.")
+        for name in ["schema", "terminology", "data"]:
+            path = os.path.join(args.OUTPUT_DIR, name)
+            os.makedirs(path)
 
     # Run
-    linkml2rltbl(args.YAML_SCHEMA_PATH, args.OUTPUT_DIR, args.DATA_DIR, args.GENERATE_DATA)
+    linkml2rltbl(args.YAML_SCHEMA_PATH, args.OUTPUT_DIR)
 
 
 def linkml2rltbl(
@@ -115,7 +135,7 @@ def linkml2rltbl(
     )
 
     # Write data table TSVs (without RLTBL metadata rows)
-    serialize_data_tables(schema_tables, mapped_rltbl_schema["data_tables"])
+    serialize_data_tables(output_dir, schema_tables, mapped_rltbl_schema["data_tables"])
     LOGGER.info("Done serializing 'data' tables.")
 
     # Create the data table files with some generated data (exclude RLTBL metadata rows by not
@@ -130,7 +150,7 @@ def linkml2rltbl(
 
     # Write schema/meta "config" table TSVs (with RLTBL metadata rows prepended),
     # ex. table, column, datatype
-    serialize_schema_tables(schema_tables)
+    serialize_schema_tables(output_dir, schema_tables)
 
     # Map LinkML yaml data and serialize to RLTBL data TSVs
     if data_dir is not None:
@@ -140,12 +160,12 @@ def linkml2rltbl(
     return schema_tables
 
 
-def serialize_schema_tables(schema_tables: List[dict]):
+def serialize_schema_tables(output_dir: str, schema_tables: List[dict]):
     # Serialize the combined RLTBL schema and mapped LinkML schema to RLTBL "config" TSVs,
     # ex. table, column, datatype
     for schema_table_name in schema_tables:
         schema_table_dict = schema_tables[schema_table_name]
-        schema_table_path = schema_table_dict["path"]
+        schema_table_path = os.path.join(output_dir, schema_table_dict["path"])
         write_dicts2tsv(
             schema_table_path,
             schema_table_dict["rows"],
@@ -156,7 +176,7 @@ def serialize_schema_tables(schema_tables: List[dict]):
         )
 
 
-def serialize_data_tables(schema_tables: List[dict], data_tables: List[dict]):
+def serialize_data_tables(output_dir: str, schema_tables: List[dict], data_tables: List[dict]):
     # Serialize data tables listed in the Table table, and add data to them
     for schema_table_name in schema_tables:
         LOGGER.debug(f"Serializing schema table: {schema_table_name}")
@@ -164,7 +184,7 @@ def serialize_data_tables(schema_tables: List[dict], data_tables: List[dict]):
             schema_table_dict = schema_tables[schema_table_name]
             for trow in schema_table_dict["rows"]:
                 tname = trow["table"]
-                tpath = trow["path"]
+                tpath = os.path.join(output_dir, trow["path"])
                 theaders = [
                     c["column"] for c in schema_tables["column"]["rows"] if c["table"] == tname
                 ]
@@ -181,10 +201,8 @@ def serialize_data_tables(schema_tables: List[dict], data_tables: List[dict]):
 def map_schema(yaml_schema_path: str, output_dir: str) -> dict[str, dict[str, str]]:
     global SCHEMA_DEFAULT_RANGE
     # Verify that the ouput directory exists and create it if it does not:
-    data_table_dir = output_dir
-    if not os.path.isdir(data_table_dir):
-        os.mkdir(data_table_dir)
-        LOGGER.info(f"Created data directory '{data_table_dir}'")
+    terminology_table_dir = "terminology"
+    data_table_dir = "data"
 
     # Parse schema
     linkml_schema = SchemaView(yaml_schema_path)
@@ -204,36 +222,23 @@ def map_schema(yaml_schema_path: str, output_dir: str) -> dict[str, dict[str, st
     all_table_rows: List[dict] = []
     all_column_rows: List[dict] = []
     all_datatype_rows: List[dict] = []
+    all_tableset_rows: List[dict] = []
     data_tables: List[dict] = []
 
-    # Map all types to Datatype table rows
-    for type in all_types:
-        all_datatype_rows.append(datatype_row(type.name, None, None))
-
-    # Map classes to Table table rows
-    for linkml_class in all_classes:
-        all_table_rows.append(
-            table_row(linkml_class.name, linkml_class.description, data_table_dir)
-        )
-
-        # Map slots to Column table rows and slot usages to Datatype table rows
-        all_column_rows, all_datatype_rows = map_class_slots(
-            linkml_schema, linkml_class, all_column_rows, all_datatype_rows, all_classes, all_enums
-        )
-
-    # Map multivalued slots to new columns in the class table of the multivalued slot's range.
-    # This has to be done after adding primary keys for missing class identifiers.
-    all_column_rows = map_multivalued_slots(all_slots, all_classes, all_column_rows)
+    # TODO: Map all types to Datatype table rows
+    # for type in all_types:
+    #     all_datatype_rows.append(datatype_row(type.name, None, None))
 
     # Add the terminology_table to the table table and its columns to the column table.
-    all_table_rows.append(table_row("terminology", None, output_dir))
+    all_table_rows.append(table_row("terminology", None, terminology_table_dir))
+    all_tableset_rows.append(tableset_row("terminology", None, terminology_table_dir))
     all_column_rows.extend(
         [
             column_row(
                 column_name="label",
                 table_name="terminology",
                 description="a label",
-                datatype="string",
+                datatype=ENUM_PRIMARY_KEY_DATATYPE,
                 structure=None,
                 is_required=True,
             ),
@@ -241,7 +246,7 @@ def map_schema(yaml_schema_path: str, output_dir: str) -> dict[str, dict[str, st
                 column_name="curie",
                 table_name="terminology",
                 description="a curie",
-                datatype="string",
+                datatype=ENUM_MEANING_DATATYPE,
                 structure=None,
                 is_required=True,
             ),
@@ -249,7 +254,7 @@ def map_schema(yaml_schema_path: str, output_dir: str) -> dict[str, dict[str, st
                 column_name="iri",
                 table_name="terminology",
                 description="an iri",
-                datatype="string",
+                datatype="nonspace",
                 structure=None,
                 is_required=True,
             ),
@@ -265,9 +270,25 @@ def map_schema(yaml_schema_path: str, output_dir: str) -> dict[str, dict[str, st
     )
 
     # Map Enums
-    all_table_rows, all_column_rows, data_tables = map_enums(
-        linkml_schema, all_enums, all_table_rows, all_column_rows, data_table_dir
+    all_table_rows, all_column_rows, all_tableset_rows, data_tables = map_enums(
+        linkml_schema, all_enums, all_table_rows, all_column_rows, all_tableset_rows, terminology_table_dir
     )
+
+    # Map classes to Table table rows
+    for linkml_class in all_classes:
+        all_table_rows.append(
+            table_row(linkml_class.name, linkml_class.description, data_table_dir)
+        )
+        all_tableset_rows.append(tableset_row("data", None, linkml_class.name))
+
+        # Map slots to Column table rows and slot usages to Datatype table rows
+        all_column_rows, all_datatype_rows = map_class_slots(
+            linkml_schema, linkml_class, all_column_rows, all_datatype_rows, all_classes, all_enums
+        )
+
+    # Map multivalued slots to new columns in the class table of the multivalued slot's range.
+    # This has to be done after adding primary keys for missing class identifiers.
+    all_column_rows = map_multivalued_slots(all_slots, all_classes, all_column_rows)
 
     # Check invariants
     assert len(all_table_rows) >= len(all_classes), (
@@ -282,9 +303,11 @@ def map_schema(yaml_schema_path: str, output_dir: str) -> dict[str, dict[str, st
     # Return all mappings here
     return {
         "schema_tables": {
-            "table": {"rows": all_table_rows, "path": output_dir + "/table.tsv"},
-            "column": {"rows": all_column_rows, "path": output_dir + "/column.tsv"},
-            "datatype": {"rows": all_datatype_rows, "path": output_dir + "/datatype.tsv"},
+            "table": {"rows": all_table_rows, "path": os.path.join("schema", "table.tsv")},
+            "column": {"rows": all_column_rows, "path": os.path.join("schema", "column.tsv")},
+            "datatype": {"rows": all_datatype_rows, "path": os.path.join("schema", "datatype.tsv")},
+            "rule": {"rows": [], "path": os.path.join("schema", "rule.tsv")},
+            "tableset": {"rows": all_tableset_rows, "path": os.path.join("schema", "tableset.tsv")},
         },
         "data_tables": data_tables,
     }
@@ -413,15 +436,17 @@ def map_enums(
     all_enums: List[EnumDefinition],
     all_table_rows: List[dict],
     all_column_rows: List[dict],
-    output_dir: str,
+    all_tableset_rows: List[dict],
+    terminology_table_dir: str,
 ) -> List[dict]:
     terminology_rows = []
     data_tables = []
     updated_table_rows = all_table_rows.copy()
     updated_column_rows = all_column_rows.copy()
+    updated_tableset_rows = all_tableset_rows.copy()
     for enum in all_enums:
         # Map enum to Table table, with a Permissible Value column and IRI/meaning column
-        enum_table_row = table_row(enum.name, enum.description, output_dir)
+        enum_table_row = table_row(enum.name, enum.description, terminology_table_dir)
         updated_table_rows.append(enum_table_row)
 
         # Use the value as the primary key so it can serve as a foreign key
@@ -454,6 +479,8 @@ def map_enums(
             is_required=False,
         )
         updated_column_rows.append(description_column_row)
+
+        updated_tableset_rows.append(tableset_row("terminology", None, enum.name))
 
         # Map enum values to rows in the enum table
         permissible_values = enum.permissible_values
@@ -490,7 +517,7 @@ def map_enums(
         }
     )
 
-    return [updated_table_rows, updated_column_rows, data_tables]
+    return [updated_table_rows, updated_column_rows, updated_tableset_rows, data_tables]
 
 
 def map_class_slot(

@@ -7,27 +7,41 @@ from typing import List, Callable
 RLTBL_SCHEMA = {
     "tables": {
         "table": {
-            "headers": ["table", "path", "description", "type"],
+            "headers": ["table", "path"],
         },
         "column": {
-            "headers": ["table", "column", "nulltype", "datatype", "structure", "description"],
+            "headers": ["table", "column", "label", "nulltype", "datatype", "structure", "description"],
         },
         "datatype": {
             "headers": [
                 "datatype",
                 "parent",
-                "transform",
                 "condition",
-                "structure",
+                "sql_type",
+                "format",
                 "description",
-                "SQLite type",
-                "PostgreSQL type",
-                "RDF type",
-                "HTML type",
             ],
         },
+        "rule": {
+            "headers": [
+                "rule",
+                "table",
+                "when_column",
+                "when_condition",
+                "then_column",
+                "then_condition",
+                "description",
+            ]
+        },
+        "tableset": {
+            "headers": [
+                "tableset",
+                "group",
+                "table",
+            ]
+        },
     },
-    "defaults": {"datatype": "text", "primary_key": "id"},
+    "defaults": {"datatype": "any", "primary_key": "id"},
 }
 
 
@@ -36,8 +50,8 @@ def table_row(table_name: str, table_description: str, table_dir: str):
     return {
         "table": formatted_table_name,
         "path": f"{table_dir}/{formatted_table_name}.tsv",
-        "description": table_description.strip() if table_description else None,
-        "type": None,
+        # "description": table_description.strip() if table_description else None,
+        # "type": None,
     }
 
 
@@ -53,7 +67,8 @@ def column_row(
     return {
         "table": formatted_table_name,
         "column": column_name,
-        "nulltype": "empty" if not is_required else None,
+        # "nulltype": "empty" if not is_required else None,
+        "nulltype": None,
         "datatype": datatype,
         "structure": structure,
         "description": description,
@@ -65,60 +80,53 @@ def datatype_row(datatype_name: str, datatype_description, regex: str):
     return {
         "datatype": datatype_name,
         "parent": RLTBL_SCHEMA["defaults"]["datatype"],
-        "transform": None,
         "condition": (f"match(/{regex}/)" if regex else None),
-        "structure": None,
+        "sql_type": None,  # TODO
+        "format": None,
         "description": datatype_description
         or f"a {datatype_name}",  # default to name if no description
-        "SQLite type": None,  # TODO
-        "PostgreSQL type": None,  # TODO
-        "RDF type": None,  # TODO
-        "HTML type": None,  # TODO
+    }
+
+
+def tableset_row(tableset: str, group: str, table: str):
+    return {
+        "tableset": tableset,
+        "group": group,
+        "table": table,
     }
 
 
 def prepend_rltbl_tables(schema_tables: dict, output_dir: str, logger):
-    schema_tables["table"]["rows"] = (
-        init_rltbl_table(
-            "test/rltbl_sample_schema/table.tsv",
-            RLTBL_SCHEMA["tables"],
-            lambda row: map_table_path(row, output_dir),
+    for key in RLTBL_SCHEMA["tables"].keys():
+        schema_tables[key]["rows"] = (
+            init_rltbl_table(f"rltbl_linkml/resources/{key}.tsv")
+            + schema_tables[key]["rows"]
         )
-        + schema_tables["table"]["rows"]
-    )
-    schema_tables["column"]["rows"] = (
-        init_rltbl_table("test/rltbl_sample_schema/column.tsv", RLTBL_SCHEMA["tables"])
-        + schema_tables["column"]["rows"]
-    )
 
-    all_datatypes = init_rltbl_table("test/rltbl_sample_schema/datatype.tsv", None)
+    # all_datatypes = init_rltbl_table("test/rltbl_sample_schema/datatype.tsv", None)
     # Add new mapped datatypes only if there's no duplicately named RLTBL datatype.
     # Choose the RLTBL datatype over the mapped one.
-    for d in schema_tables["datatype"]["rows"]:
-        if d["datatype"] not in [v["datatype"] for v in all_datatypes]:
-            all_datatypes.append(d)
-        else:
-            logger.warning(f"RLTBL datatype {d['datatype']} already exists. Skipping.")
-    schema_tables["datatype"]["rows"] = all_datatypes
+    # for d in schema_tables["datatype"]["rows"]:
+    #     if d["datatype"] not in [v["datatype"] for v in all_datatypes]:
+    #         all_datatypes.append(d)
+    #     else:
+    #         logger.warning(f"RLTBL datatype {d['datatype']} already exists. Skipping.")
+    # schema_tables["datatype"]["rows"] = all_datatypes
+
     return schema_tables
 
 
 def init_rltbl_table(
-    rltbl_tsv_path: str, column_filter: dict, map_rltbl_row: Callable = lambda row: row
-):
+    rltbl_tsv_path: str):
     # TODO: Use RLTBL lib to get metadata tables instead of a sample schema
     with open(rltbl_tsv_path, "r") as table_file:
         reader = csv.DictReader(table_file, delimiter="\t")
-        return [
-            map_rltbl_row(row)
-            for row in reader
-            if (not column_filter) or (row.get("table") in column_filter)
-        ]
+        return list(reader)
 
 
 def map_table_path(row: dict, output_dir: str):
     """Returns copy of row with "path" modified"""
-    return dict(row, path=os.path.join(output_dir, row.get("table") + ".tsv"))
+    return dict(row, path=os.path.join(output_dir, "src", "schema", row.get("table") + ".tsv"))
 
 
 def format_table_name(table_name):
@@ -147,4 +155,4 @@ def format_enum_datatype_condition(enum_values: List[str]):
 
 
 def format_enum_str(enum_values: List[str]):
-    return ",".join([f"'{v}'" for v in enum_values])
+   return ",".join([f"'{v}'" for v in enum_values])

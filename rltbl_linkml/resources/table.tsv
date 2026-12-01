@@ -1,0 +1,6 @@
+table	path
+table	schema/table.tsv
+column	schema/column.tsv
+datatype	schema/datatype.tsv
+rule	schema/rule.tsv
+tableset	schema/tableset.tsv

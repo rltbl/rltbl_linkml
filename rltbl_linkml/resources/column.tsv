@@ -1,0 +1,26 @@
+table	column	label	nulltype	datatype	structure	description
+table	table			text		the name of this table
+table	path			text		the path to the source of this file
+column	table			word	from(table.table)	the table for this column
+column	column			word		the name of this column
+column	label			phrase		the label of this column
+column	nulltype			word		the null type of this column
+column	datatype			word	from(datatype.datatype)	the datatype of this column
+column	structure			phrase		the structure of this column
+column	description			paragraph		the description of this column
+datatype	datatype			word		the name of this datatype
+datatype	parent			word		the parent datatype
+datatype	condition			phrase		the validation condition
+datatype	sql_type			phrase		the validation condition
+datatype	format			word		the SQL type for this datatype
+datatype	description			paragraph		the description of this datatype
+rule	rule			phrase		the name of rule
+rule	table			phrase	from(table.table)	the table for this rule
+rule	when_column			phrase	from(column.column)	the column for the when condition
+rule	when_condition			phrase		the when condition for this rule
+rule	then_column			phrase	from(column.column)	the column for the then condition
+rule	then_condition			phrase		the then condition for this rule
+rule	description			paragraph		the description of this rule
+tableset	tableset			phrase		the name of the table set
+tableset	group		empty	phrase		the group for this table in the table set
+tableset	table			phrase		the table in this table set

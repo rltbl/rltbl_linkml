@@ -1,0 +1,7 @@
+tableset	group	table
+schema		table
+schema		column
+schema		datatype
+schema		rule
+schema		tableset
+schema		message

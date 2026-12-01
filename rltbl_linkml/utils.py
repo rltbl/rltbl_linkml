@@ -5,7 +5,7 @@ import random
 
 def write_dicts2tsv(filepath: str, rendered_data: list, headers: list) -> None:
     with open(filepath, "w") as file:
-        writer = csv.DictWriter(file, delimiter="\t", fieldnames=headers, lineterminator="\n")
+        writer = csv.DictWriter(file, delimiter="\t", fieldnames=headers, lineterminator="\n", extrasaction="ignore")
         writer.writeheader()
         if rendered_data is not None:
             writer.writerows(rendered_data)
